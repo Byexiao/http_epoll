@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Http_epoll · 30 天求职化收尾计划</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#15181e; --muted:#6b7280; --line:#e4e7ec;
+    --w1:#0f9d58; --w2:#2f6feb; --w3:#7c3aed; --w4:#b45309; --wx:#475569;
+    --ok:#0f9d58; --ext:#2f6feb;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  code,pre{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:20;background:rgba(245,246,248,.88);
+    backdrop-filter:saturate(180%) blur(10px);border-bottom:1px solid var(--line);
+  }
+  .topbar .wrap{display:flex;align-items:center;gap:18px;height:60px}
+  .brand{font-weight:700;letter-spacing:-.2px;white-space:nowrap}
+  .brand span{font-weight:500;color:var(--muted);margin-left:8px;font-size:13px}
+  .prog{flex:1;display:flex;align-items:center;gap:10px;min-width:120px}
+  .track{flex:1;height:7px;background:#e3e6eb;border-radius:99px;overflow:hidden}
+  .track i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#0f9d58,#2f6feb 55%,#7c3aed);transition:width .25s ease}
+  .pct{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:170px;text-align:right;white-space:nowrap}
+  .btn{
+    border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;
+    padding:6px 12px;font-size:13px;cursor:pointer;
+  }
+  .btn:hover{border-color:#c9cfd8;background:#fbfbfc}
+
+  /* ---------- 首屏 ---------- */
+  .hero{padding:34px 0 8px}
+  h1{font-size:29px;line-height:1.25;margin:0 0 10px;letter-spacing:-.6px}
+  .lede{color:#3f4653;max-width:760px;margin:0 0 18px}
+  .deliver{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 6px}
+  .deliver div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .deliver b{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:2px}
+  .rule{
+    margin:18px 0 0;padding:12px 16px;border-left:3px solid #d97706;background:#fffbeb;
+    border-radius:0 10px 10px 0;font-size:14px;color:#78350f;
+  }
+
+  /* ---------- 导航 ---------- */
+  nav.chips{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 6px}
+  nav.chips a{
+    text-decoration:none;font-size:13px;padding:5px 11px;border-radius:99px;
+    background:#fff;border:1px solid var(--line);color:#3f4653;
+  }
+  nav.chips a:hover{border-color:#c9cfd8}
+
+  /* ---------- 周区块 ---------- */
+  section.week{margin:30px 0 0}
+  .whead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+    padding-bottom:10px;border-bottom:2px solid var(--line);margin-bottom:16px}
+  .wtag{
+    font:700 12px/1 ui-monospace,monospace;letter-spacing:.06em;color:#fff;
+    padding:6px 9px;border-radius:7px;transform:translateY(-1px)
+  }
+  .whead h2{font-size:19px;margin:0;letter-spacing:-.3px}
+  .wsub{color:var(--muted);font-size:13px}
+  .wprog{margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* ---------- 任务卡 ---------- */
+  .task{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;margin:0 0 12px;transition:border-color .15s, box-shadow .15s;
+  }
+  .task:hover{box-shadow:0 1px 3px rgba(16,24,40,.05)}
+  .task.done{opacity:.62}
+  .task.done .ttl{text-decoration:line-through;text-decoration-thickness:1px;color:var(--muted)}
+  .thead{display:flex;align-items:flex-start;gap:10px}
+  .thead input[type=checkbox]{
+    width:18px;height:18px;margin:3px 0 0;accent-color:#0f9d58;cursor:pointer;flex:none;
+  }
+  .tid{
+    font:600 11px/1 ui-monospace,monospace;color:#5b6472;background:#f1f3f6;
+    border-radius:6px;padding:5px 6px;transform:translateY(1px);flex:none
+  }
+  .ttl{font-weight:650;font-size:15.5px;line-height:1.45;letter-spacing:-.1px}
+  .meta{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none;padding-top:2px}
+  .est{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .flag{font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .flag.opt{background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9}
+  .flag.star{background:#fff7ed;border-color:#fed7aa;color:#b45309}
+
+  .body{margin:10px 0 0 28px}
+  .goal{margin:0 0 10px;color:#3f4653}
+  .goal b{color:var(--ink)}
+  ol.steps{margin:6px 0 0;padding-left:20px}
+  ol.steps>li{margin:0 0 10px;color:#2b303a}
+  ol.steps>li::marker{color:#98a1af;font-weight:600}
+  pre{
+    margin:7px 0 0;padding:11px 13px;background:#0f172a;color:#e6edf7;border-radius:9px;
+    overflow-x:auto;font-size:12.5px;line-height:1.6;
+  }
+  pre code{white-space:pre}
+  .accept,.ext{margin:10px 0 0;padding:9px 12px;border-radius:9px;font-size:13.5px}
+  .accept{background:#f1faf4;border-left:3px solid var(--ok);color:#14532d}
+  .ext{background:#f3f6ff;border-left:3px solid var(--ext);color:#1e3a8a}
+  .accept b,.ext b{font-weight:700;margin-right:4px}
+
+  /* ---------- 架构 / 收尾区 ---------- */
+  section.plate{margin:40px 0 0}
+  h3.sec{font-size:18px;margin:0 0 12px;letter-spacing:-.3px}
+  .plain{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12.5px;color:var(--muted);font-weight:600;background:#fafbfc}
+  tr:last-child td{border-bottom:0}
+  td code{background:#f1f3f6;padding:1px 5px;border-radius:5px;font-size:12px}
+  .no{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .no div{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#7f1d1d}
+  .no b{display:block;margin-bottom:3px}
+  footer{margin:40px 0 60px;color:var(--muted);font-size:12.5px;text-align:center}
+
+  @media (max-width:760px){
+    .deliver,.no{grid-template-columns:1fr}
+    .meta{margin-left:0;width:100%;padding-top:6px}
+    .thead{flex-wrap:wrap}
+    .body{margin-left:0}
+  }
+  @media print{
+    .topbar,nav.chips,.btn{display:none}
+    body{background:#fff}
+    .task{break-inside:avoid;box-shadow:none}
+    pre{background:#f6f8fa;color:#111;border:1px solid #e4e7ec}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">Http_epoll<span>30 天计划</span></div>
+    <div class="prog">
+      <div class="track"><i id="bar"></i></div>
+      <div class="pct" id="pct">主线 0/0 · 加分 0/0</div>
+    </div>
+    <button class="btn" id="reset">重置勾选</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>一个月，把 Http_epoll 收成一个能讲的项目</h1>
+    <p class="lede">
+      排期只围绕三件产出，不加花活。<b>判断标准一律可验收</b>：能跑的命令、能贴进 README 的数字、能脱稿讲清的取舍。
+      每个任务都标了「扩展预留」——因为这个仓库后面还要长模块（实习投递要用），所以每一步都顺手把插槽留好。
+    </p>
+    <div class="deliver">
+      <div><b>产出 1</b>能一条命令构建、能 <code>ctest</code> 全绿的程序</div>
+      <div><b>产出 2</b>一张改造前后对比表 + 一套可复现压测脚本</div>
+      <div><b>产出 3</b>能讲 3 分钟的架构叙事（含 4 个追问的答案）</div>
+    </div>
+    <p class="rule">
+      <b>铁律：</b>W1 没结束不要进 W2 —— 数据没定稿，后面所有对比都是空谈。W2 的 keep-alive / 非阻塞写是<b>全月唯一值得动的架构改造</b>，其余全是配套。任何一周结束时如果勾不上验收条件，就停下来补，不要平行推进。
+    </p>
+  </section>
+
+  <nav class="chips" id="nav"></nav>
+  <div id="weeks"></div>
+
+  <section class="plate" id="arch">
+    <h3 class="sec">扩展预留：以后加模块，只动这三处</h3>
+    <div class="plain">
+      <p style="margin:0 0 12px;color:#3f4653">
+        目标形态（T01b 完成后的目录）。核心原则是<b>主循环不认识业务</b>：<code>main.cpp</code> 只负责 accept / 派发 / 退出，
+        业务全部沉到 <code>src/handlers/</code>，通过 <code>Handler</code> 接口注册进来。
+      </p>
+      <pre><code>Http_epoll/
+├── src/
+│   ├── main.cpp         # 只做：解析配置 → 建 epoll → accept → 派发 → 退出
+│   ├── core/            # thread_pool、config、log、timer（.h 与 .cpp 同目录）
+│   ├── net/             # socket_util、epoll 封装
+│   ├── http/            # 请求解析、响应序列化、静态文件 + 契约头 request/response/handler/router.h
+│   └── handlers/        # ★ 新功能都落这里：static_file / health / upload / api / metrics
+├── www/                 # 静态根目录（index.html）
+├── tests/               # 单测 + 三个 .sh 压测脚本
+├── docs/                # 计划与执行文档
+└── CMakeLists.txt       # 唯一的构建入口（CORE_SOURCES / HTTP_INCLUDE_DIRS）</code></pre>
+      <p style="margin:14px 0 6px;color:#3f4653"><b>加一个新模块的固定三步</b>（以 <code>/metrics</code> 为例）：</p>
+      <ol class="steps" style="margin-top:4px">
+        <li>在 <code>src/handlers/metrics.h/.cpp</code> 实现 <code>void handle(const Request&amp;, Response&amp;)</code>；</li>
+        <li>在 <code>CMakeLists.txt</code> 的 <code>SOURCES</code> 追加一行源文件；</li>
+        <li>在 <code>main.cpp</code> 的路由注册处加一行 <code>router.add(GET, "/metrics", MetricsHandler{...})</code>。</li>
+      </ol>
+      <p style="margin:10px 0 0;color:#6b7280;font-size:13.5px">
+        不碰 epoll、不碰线程池、不碰 Connection 状态机 —— 这就是「预留空间」的实际含义。
+      </p>
+    </div>
+
+    <div class="plain" style="margin-top:14px">
+      <table>
+        <thead><tr><th style="width:150px">扩展点</th><th style="width:150px">将来要加什么</th><th>只改哪里</th></tr></thead>
+        <tbody>
+          <tr><td><code>Router + Handler</code></td><td><code>/api/*</code>、上传、<code>/health</code>、鉴权</td><td>新建 handler 文件 + 注册一行；主循环零改动</td></tr>
+          <tr><td><code>struct Config</code></td><td>TLS 证书、<code>max_conns</code>、超时、缓存 TTL</td><td>加字段 + 加一个 <code>--flag</code> 解析，调用方签名不变</td></tr>
+          <tr><td><code>struct Conn</code></td><td>定时器回收、限流、pipelining、HTTP/2</td><td>往连接对象上加状态，事件循环加一个分支</td></tr>
+          <tr><td><code>class Response</code>（内存 body / 文件 fd + offset）</td><td>gzip、Range 请求、chunked</td><td>只扩 Response 与序列化，worker 逻辑不动</td></tr>
+          <tr><td>日志宏 + sink</td><td>文件轮转、换成 spdlog、对接 <code>/metrics</code></td><td>改一个 sink 实现，调用点全是宏</td></tr>
+          <tr><td>压测脚本参数化</td><td>长连接、API、并发矩阵</td><td><code>measure()</code> 加 header / path 参数，结果 append 到 <code>tests/results.csv</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="plate" id="never">
+    <h3 class="sec">三件不要做的事</h3>
+    <div class="no">
+      <div><b>不引网络库</b>libuv / Asio / muduo 会把 epoll 语义、状态机、部分写全替你做掉，面试一问就露。</div>
+      <div><b>不加 TLS / HTTP2 / 模板引擎</b>一个月做不完，做完了也讲不出深度，只会稀释 W2 那一步的含金量。</div>
+      <div><b>不编数据</b>每个数字都要能回答「怎么测的、什么机器」。编的数字撑不过第二问。</div>
+    </div>
+  </section>
+
+  <footer>勾选状态保存在本机浏览器（localStorage），换机器或清缓存会丢；仓库里的 <code>TASKS.md</code> 是同一份清单的文字版。</footer>
+</main>
+
+<script>
+/* ============ 数据：想加任务就往下加一条对象 ============ */
+const PLAN = [
+  {
+    week: 'W1', title: '收尾与工程化', sub: '必须当周结束，这是所有对比数据的地基', color: 'var(--w1)',
+    tasks: [
+      {
+        id: 'T01', est: '0.5h', title: '同步代码 → CMake 构建 → 单测全绿',
+        goal: '确认 Windows 侧的改动真的到了 Ubuntu，并用 CMake 一条命令构建出 <code>httpd</code> / <code>httpd_p1</code> / <code>tp_test</code>。',
+        steps: [
+          { d: 'Windows PowerShell：整棵树推到虚拟机（同步脚本已改成整目录 + 排除构建产物，以后新增目录不用再改它）' ,
+            c: 'cd D:\\CppProject\\Http_epoll\npowershell -ExecutionPolicy Bypass -File .\\sync_to_ubuntu.ps1' },
+          { d: 'Ubuntu：配置 + 编译', c: 'cd ~/projects/Http_epoll\ncmake -S . -B build -DCMAKE_BUILD_TYPE=Release\ncmake --build build -j4' },
+          { d: '跑单元测试', c: 'ctest --test-dir build -V' }
+        ],
+        accept: '<code>tp_test</code> 打印 <code>PASS=8 FAIL=0</code>；<code>ls -l build/httpd build/httpd_p1</code> 两个文件都存在。',
+        ext: '构建入口只有 <code>CMakeLists.txt</code> 一处：以后加模块 = <code>SOURCES</code> 里追加一行，必要时抽 <code>add_library</code>，不用改任何脚本。'
+      },
+      {
+        id: 'T01b', est: '0.5h', opt: true, title: '目录分层：include/ + src/&lt;模块&gt;（强烈建议做）',
+        goal: '把现在扁平的 6 个文件归位成模块目录，<b>只挪文件、零逻辑改动</b>。这是「给后续加模块留位置」的本体，越早做越省事。',
+        steps: [
+          { d: '建目录并归位：若已 <code>git init</code>（即 T04 之后）用 <code>git mv</code> 保住文件历史；否则用 <code>mv</code>，结果一样。',
+            c: 'mkdir -p include/http src/core src/net src/http src/handlers www\ngit mv thread_pool.h thread_pool.cpp src/core/\ngit mv socket_util.h socket_util.cpp src/net/\ngit mv http_util.h http_util.cpp http_server.h http_server.cpp src/http/\ngit mv main.cpp src/main.cpp\ngit mv index.html www/index.html' },
+          { d: '<b>必须同步改 <code>Http_epoll.vcxproj</code></b>：<code>ClCompile</code> / <code>ClInclude</code> / <code>None Include</code> 里的路径换成新位置（或在 VS 里移除再重新添加）。漏了这步，VS 的远程生成会报「找不到文件」。' },
+          { d: '改 <code>CMakeLists.txt</code>：源文件列表换新路径，加 <code>target_include_directories(httpd PRIVATE include src)</code>；把根目录默认值指向 <code>www</code>（顺手解决 <code>kRootDir</code> 硬编码）。' },
+          { d: '复验：构建 + 单测 + 一次 curl', c: 'cmake -S . -B build && cmake --build build -j4 && ctest --test-dir build\n./build/httpd & sleep 0.5; curl -s -o /dev/null -w "%{http_code}\\n" http://127.0.0.1:8080/' }
+        ],
+        accept: '目录变成 <code>include/ src/ tests/ www/</code>；<code>ctest</code> 仍 PASS=8；<code>git log --follow src/http/http_server.cpp</code> 还能看到旧提交。',
+        ext: '这一步之后，新功能一律落 <code>src/handlers/</code>，主循环 <code>src/main.cpp</code> 不再随功能增长而变胖。'
+      },
+      {
+        id: 'T02', est: '1h', title: '补跑阶段 4（1MB 对照），把 README 数据补齐',
+        goal: '用「重负载」实验证明 8 个 worker 真的在并行发数据 —— 小文件被建连开销淹没，只有大响应体能拉开差距。',
+        steps: [
+          { c: 'cd ~/projects/Http_epoll\nbash tests/wrk_pool_test.sh 5' },
+          { d: '只看两行：<code>[INFO] 吞吐在 c=? 附近就变平</code>（应为 8~16）、<code>重负载下吞吐倍数 = ?x</code>（目标 ≥2x）。' },
+          { d: '把真实数字填进 <code>README.md</code> 的「测试结果」，不要留「待补」。' }
+        ],
+        accept: 'README 里不再有「待补」；倍数 ≥2x 则写下结论，&lt;1.4x 则如实写「该 4 核 VM 的 loopback 已到顶」并列入已知限制。',
+        ext: '压测脚本的参数（并发、时长、path、header）是分开的，以后加长连接 / API 场景只需在 <code>measure()</code> 里补一个参数，不用改脚本结构。'
+      },
+      {
+        id: 'T03', est: '0.2h', title: '验证优雅退出（Ctrl+C）',
+        goal: '确认 <code>g_stop</code> + 500ms <code>epoll_wait</code> 超时这套改动真的生效，摆脱 <code>kill -9</code>。',
+        steps: [
+          { c: './build/httpd & pid=$!\nkill -INT $pid; sleep 1\nkill -0 $pid 2>/dev/null && echo "还在跑(BAD)" || echo "已退出(OK)"\nss -lntp | grep 8080 || echo "端口已释放"' }
+        ],
+        accept: '进程 1 秒内退出，端口立刻释放，无残留。',
+        ext: '退出路径是唯一的收尾钩子：以后要「退出前 dump 指标 / 优雅断开所有连接」，都加在 <code>while (!g_stop)</code> 之后那段。'
+      },
+      {
+        id: 'T04', est: '1h', title: 'git 仓库初始化 + 推 GitHub',
+        goal: '有一个能发出去的链接。仓库里必须保留 <code>tests/</code> 那三个脚本 —— 「有压测方法论」比「有服务器」稀缺。',
+        steps: [
+          { d: '先检查 SSH 是否通', c: 'ssh -T git@github.com' },
+          { d: '初始化并确认产物没被加进来', c: 'cd ~/projects/Http_epoll\ngit init && git add -A\ngit status          # obj/ bin/ build/ .vs/ 必须不在列表里\ngit commit -m "epoll http server: single-thread reactor + thread pool, with benchmark suite"' },
+          { d: '建远程并推送', c: 'git branch -M main\ngit remote add origin git@github.com:<你的账号>/http_epoll.git\ngit push -u origin main' }
+        ],
+        accept: '网页上能看到 <code>README.md</code>、<code>CMakeLists.txt</code>、<code>tests/</code> 三个 .sh；<code>git status</code> 干净。',
+        ext: '分支策略建议：<code>main</code> 只放「随时能跑」的版本，每个新模块开 <code>feat/xxx</code> 分支，合入前跑一遍 ctest。既保护主线，也在提交历史里留下「按分支开发」的痕迹。'
+      },
+      {
+        id: 'T05', est: '0.5h', title: 'GitHub Actions CI（可选但很加分）',
+        goal: '让别人点进仓库就能看到绿色的构建 + 测试徽章，等于替你证明「这代码别人也能跑」。',
+        steps: [
+          { d: '新建 <code>.github/workflows/ci.yml</code>',
+            c: 'name: ci\non: [push, pull_request]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: sudo apt-get update && sudo apt-get install -y cmake g++\n      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release\n      - run: cmake --build build -j4\n      - run: ctest --test-dir build -V' },
+          { d: 'push 后去 Actions 页看绿色勾，README 首屏加徽章。' }
+        ],
+        accept: 'Actions 出现绿色勾；故意改坏一个测试能变红（说明 CI 真的在跑）。',
+        ext: 'CI 是「新模块不许只在我机器上能编」的护栏。以后每个 handler 加进来，CI 自动帮你验证依赖和 include 路径。'
+      }
+    ]
+  },
+  {
+    week: 'W2', title: '唯一的架构升级', sub: '全月最值钱的一周：把连接生命周期从 worker 手里拿出来', color: 'var(--w2)',
+    tasks: [
+      {
+        id: 'T06', est: '1.5d', star: true, title: 'keep-alive：一条连接处理多个请求',
+        goal: '去掉 <code>Connection: close</code>，把「读一次 → 发一次 → close」改成请求循环。这一步把「每请求一次 TCP 握手」的成本砍掉。',
+        steps: [
+          { d: '改 <code>src/http/http_server.cpp</code>：响应头换成 <code>Connection: keep-alive</code>；主体包成 <code>while (读到完整请求) { 处理; 发送; 若请求头要求 close 则 break; }</code>。' },
+          { d: '空连接超时仍用现有 <code>SO_RCVTIMEO</code>（2s）。注意：keep-alive 下 <code>recv</code> 超时返回 <code>EAGAIN/EWOULDBLOCK</code> 必须当「客户端走了」处理，<b>不能当错误</b>，否则日志会被误报刷爆。' },
+          { d: '<b>关键坑</b>：<code>EPOLLONESHOT</code> 下一条连接会处理多个请求，每个请求处理完必须 <code>epoll_ctl(EPOLL_CTL_MOD)</code> 重新 arm，否则第二个请求永远不来。' },
+          { d: '验证', c: 'wrk -t2 -c8 -d10s --latency http://127.0.0.1:8080/\nss -tan | grep 8080 | wc -l     # 压测中应稳定在 8~10，不随请求数暴涨' }
+        ],
+        accept: '吞吐 ≥ 短连接基线（c=8 时 54 309）的 2 倍；<code>ss</code> 看到的连接数稳定，说明连接被复用。',
+        ext: '把单请求处理抽成 <code>handle_one_request()</code>：以后加 HEAD / POST / Range，只在这个函数里分支；而「每连接状态」从此成为必需品，正好引出 T07 的 <code>Conn</code> 结构体。'
+      },
+      {
+        id: 'T07', est: '2d', star: true, title: '非阻塞写 + EPOLLOUT + 每连接写缓冲',
+        goal: 'worker 只负责「解析 + 读文件 + 填缓冲」，发数据交给事件循环。这是让线程池真正成为瓶颈（而不是被 socket 阻塞拖着）的唯一办法。',
+        steps: [
+          { d: '<code>accept</code> 之后 <code>fcntl(fd, F_SETFL, O_NONBLOCK)</code>。' },
+          { d: '新增 <code>struct Conn { int fd; std::string in, out; size_t sent = 0; bool keep_alive; }</code>，用 <code>std::shared_ptr</code> 管理，<code>epoll_event.data.ptr</code> 指向它（这样才有稳定的生命周期）。' },
+          { d: 'worker 只写 <code>out</code>，不负责发完；主线程 <code>send</code> 返回 <code>EAGAIN</code> 时保留 <code>sent</code> 偏移，注册 <code>EPOLLOUT | EPOLLONESHOT</code>，可写时接着发。' },
+          { d: '部分写必须验：<code>curl -o out.bin http://127.0.0.1:8080/big.bin &amp;&amp; md5sum out.bin big.bin</code>，两个哈希必须一致；再上 <code>wrk -c64</code> 传 1MB 文件。' }
+        ],
+        accept: '<code>wrk -c64</code> 传 1MB：<code>write</code> 错误 0、md5 一致（无截断）、ASAN 跑一遍无 use-after-free。',
+        ext: '<code>Conn</code> 是所有后续功能的地基：定时器回收空闲连接、限流、pipelining、甚至 HTTP/2 都挂在这个对象上；<code>out</code> 之后改成「小响应内联 + 大响应 fd + offset」就是 T09 sendfile 的接入点。'
+      },
+      {
+        id: 'T08', est: '0.5d', title: '回归压测：改造前 vs 改造后对比表',
+        goal: '把 W2 的收益变成 README 里一张能看懂的表格 —— 这是面试时「我怎么优化的」的证据链。',
+        steps: [
+          { c: 'bash tests/wrk_pool_test.sh 5' },
+          { d: 'README 新增表格，列：<code>版本 / commit</code>、吞吐、平均延迟、P99、非2xx；行至少含「改造前（短连接）」与「改造后（keep-alive）」两行，且用同一条命令、同一台机器测。' }
+        ],
+        accept: '两版数据同命令可复现；表格里写明机器配置（4 核 VM / loopback），不留空行。',
+        ext: '表里留「版本」一列，以后每次优化（sendfile、日志优化、多进程）都追加一行 —— 这张表会随着模块增加自动变成你的性能履历。'
+      }
+    ]
+  },
+  {
+    week: 'W3', title: 'I/O 深度与工程性', sub: '给项目补上「专业感」：零拷贝、可配置、可观测、可检查', color: 'var(--w3)',
+    tasks: [
+      {
+        id: 'T09', est: '1d', title: 'sendfile 零拷贝发文件',
+        goal: '大文件不再「读进用户态再写出去」，用内核直接把页缓存送到 socket。',
+        steps: [
+          { d: '小文件（&lt;64KB）继续用 <code>write</code> 拼「响应头 + body」；大文件先 <code>write</code> 头发出去，再 <code>sendfile(out_fd, in_fd, &amp;off, count)</code>。' },
+          { d: '注意返回值 &lt; count 要循环续发（部分写，和 T07 同一个坑）；同时注意 <code>sendfile</code> 对非阻塞 socket 会返回 <code>EAGAIN</code>，需要把 <code>off</code> 存进 <code>Conn</code> 才能在 <code>EPOLLOUT</code> 时续传。' }
+        ],
+        accept: '1MB 文件压测下 CPU 占用（<code>top</code>）或系统调用次数（<code>strace -c</code>）明显下降，数字写进 README 对比表。',
+        ext: '顺手把 <code>Response</code> 抽象成「内存 body 或（fd + offset）」，以后加 gzip / Range 只扩这个结构，worker 与事件循环都不用改。'
+      },
+      {
+        id: 'T10', est: '0.5d', title: '配置化：端口 / 根目录 / worker 数 / 日志级别',
+        goal: '干掉 <code>kRootDir</code> 硬编码，让「换目录跑就全 404」这类问题不再出现。',
+        steps: [
+          { d: '定义 <code>struct Config { int port = 8080; std::string root = "www"; int threads = 8; std::string log_level = "info"; }</code>，用简单循环解析 <code>--port</code> / <code>--root</code> / <code>--threads</code> / <code>--log-level</code> / <code>--help</code>。' },
+          { d: '复验：换目录、换端口、换线程数各跑一次', c: './build/httpd --port 9090 --root /tmp/www --threads 4 &\ncurl -s -o /dev/null -w "%{http_code}\\n" http://127.0.0.1:9090/\nls /proc/$(pgrep -f httpd)/task | wc -l    # 应为 5（1 主 + 4 worker）' }
+        ],
+        accept: '换任意目录不再 404；<code>--help</code> 列出全部参数；线程数从命令行生效。',
+        ext: '<code>Config</code> 就是「新功能的统一开关位」：以后 TLS 证书路径、<code>max_conns</code>、空闲超时、静态缓存 TTL，都是「加字段 + 加一行解析」，调用方签名不变。'
+      },
+      {
+        id: 'T10b', est: '0.5d', opt: true, star: true, title: '路由表 + Handler 接口（扩展预留的核心，建议做）',
+        goal: '把「加一个新功能」变成「写一个 Handler + 注册一行」，主循环从此不再随功能变胖。',
+        steps: [
+          { d: '新增 <code>include/http/handler.h</code>：<code>struct Request { method, path, query, headers, body }</code>、<code>struct Response { status, headers, body, file }</code>、<code>using Handler = std::function&lt;void(const Request&amp;, Response&amp;)&gt;</code>。' },
+          { d: '<code>class Router</code>：内部 <code>vector&lt;{method, prefix, Handler}&gt;</code>，先做最长前缀匹配就够用，别上 trie。' },
+          { d: '把现在 <code>http_server</code> 里的静态文件逻辑搬进 <code>StaticFileHandler</code>，注册 <code>"/"</code>；再加一个 <code>/health</code> 返回 <code>{"ok":true}</code> 验证插拔。' }
+        ],
+        accept: '<code>curl /health</code> 返回 200 JSON，<code>curl /</code> 仍返回 index.html；新增第二个 handler 只改注册处。',
+        ext: '这就是后续所有模块的插槽：<code>/api/*</code>、上传、<code>/metrics</code>、鉴权中间件全部注册进来，<code>src/main.cpp</code> 一行都不用动。'
+      },
+      {
+        id: 'T11', est: '0.5d', title: '日志分级 + 访问日志',
+        goal: '有基本可观测性，同时保证「压测时别在测日志」。',
+        steps: [
+          { d: '加 <code>LOG_INFO/WARN/ERROR</code> 宏与请求行格式 <code>[ts] method path status bytes ms</code>；默认 <code>info</code> 级别安静，<code>-v</code> 打开逐请求。' },
+          { d: '<b>注意</b>：日志写 stdout 会争锁，压测时用 <code>--log-level warn</code> 关掉，否则测出来的是日志性能不是服务器性能。' }
+        ],
+        accept: '默认安静；<code>-v</code> 每请求一行；开日志后吞吐允许下降但需在 README 里写明。',
+        ext: '所有输出走宏 + 单一 sink，以后换 spdlog、加文件轮转、把统计接到 <code>/metrics</code>，只改一个文件。'
+      },
+      {
+        id: 'T12', est: '0.5d', title: 'ASAN / TSAN 各跑一轮',
+        goal: '把「并发下没崩」从口头保证变成工具报告。',
+        steps: [
+          { d: 'ASAN：跑压测验证生命周期', c: 'cmake -S . -B build-asan -DENABLE_ASAN=ON && cmake --build build-asan -j4\n./build-asan/httpd & sleep 0.5\nbash tests/pool_http_test.sh\nkill -INT $!' },
+          { d: 'TSAN：跑单测验证线程池', c: 'cmake -S . -B build-tsan -DENABLE_TSAN=ON && cmake --build build-tsan -j4\n./build-tsan/tp_test' }
+        ],
+        accept: '无 <code>heap-use-after-free</code> / <code>data race</code>；有报告就修，修不了写进「已知限制」并说明触发条件。',
+        ext: '两个 build 目录已在 <code>.gitignore</code>；以后每加一个模块，跑一遍 asan 是固定动作，别等崩了才查。'
+      }
+    ]
+  },
+  {
+    week: 'W4', title: '定稿与讲故事', sub: '数据收口 + 能脱稿讲 3 分钟', color: 'var(--w4)',
+    tasks: [
+      {
+        id: 'T13', est: '1d', title: '终稿压测矩阵（不留空格）',
+        goal: '一张完整的表，覆盖短/长连接 × 小/大文件 × 低/高并发，任何一格都有数。',
+        steps: [
+          { d: '维度：<code>c = 1, 8, 64, 256, 1024</code> × {200B, 1MB} × {短连接, keep-alive}；每格记吞吐 / 平均延迟 / P99 / 错误数。' },
+          { d: '建议写成循环跑，结果 append 到 <code>tests/results.csv</code>，README 只放摘要表。', c: 'for c in 1 8 64 256 1024; do\n  for f in / /big.bin; do\n    wrk -t2 -c$c -d5s --latency http://127.0.0.1:8080$f | grep -E "Requests/sec|Latency"\n  done\ndone' }
+        ],
+        accept: '表格无空缺；c=1024 若出现 <code>connect</code> 错误，写清是 <code>ulimit -n</code> 还是 backlog 到顶。',
+        ext: 'CSV 一旦有，以后加模块重跑一次脚本就有新数据；也能直接画成曲线图放进 README。'
+      },
+      {
+        id: 'T14', est: '1d', title: '三种并发模型对比表 + 3 分钟口述稿',
+        goal: '把项目从「我写了个服务器」升级成「我比较过三种模型并做了取舍」。',
+        steps: [
+          { d: '对比 <b>一连接一线程</b> / <b>本项目（一连接一 worker + 短连接）</b> / <b>Reactor + 非阻塞 + 池</b>，维度：并发上限、线程与内存开销、慢客户端影响、实现复杂度、本机实测吞吐。' },
+          { d: '把这四个追问的答案写进 <code>docs/design.md</code>：① 为什么要 <code>EPOLLONESHOT</code>？② fd 为什么必须由 worker close？③ 6 万上限怎么证明不是线程池？④ 一连接一 worker 的代价？' },
+          { d: '录音 3 分钟，回听一遍，删掉所有「大概 / 应该是」。' }
+        ],
+        accept: '不看稿讲满 3 分钟，四个追问都能给出数字或现象支撑。',
+        ext: '<code>docs/design.md</code> 是长期资产：以后每加一个模块补一节，面试前过一遍就够；也能直接改成技术博客。'
+      },
+      {
+        id: 'T15', est: '0.5d', title: '仓库收尾：清产物 + tag v1.0',
+        goal: '让陌生人 10 秒内知道「这是什么、多快、怎么跑」。',
+        steps: [
+          { c: 'rm -rf obj bin build build-asan build-tsan\ngit add -A && git commit -m "docs: finalize benchmark results and design notes"\ngit tag -a v1.0 -m "static file http server: 6w req/s baseline + keep-alive upgrade"\ngit push --tags' },
+          { d: '检查 README 前 15 行：一句话定位 + 三个数字 + 一条能跑的命令。' }
+        ],
+        accept: '从 GitHub 首页点进来，15 行内能看懂定位与亮点；tag 存在且指向能跑通的提交。',
+        ext: '打完 tag 再开 <code>v2.0</code> 分支做新模块，主线永远有一个「可展示、可回滚」的版本。'
+      }
+    ]
+  },
+  {
+    week: '加分', title: '有余力再做（不进主线）', sub: '做完主线再碰，否则会稀释 W2 的价值', color: 'var(--wx)', bonus: true,
+    tasks: [
+      {
+        id: 'E01', est: '1~2d', opt: true, title: 'timerfd 定时回收空闲连接',
+        goal: '解决「慢客户端最多占住一个 worker 2 秒」这个已知隐患，同时把「定时任务」这套机制引进来。',
+        steps: [{ d: '用 <code>timerfd</code> + 最小堆（或简单时间轮）管理连接的空闲截止时间；到点未收完请求就 close 并释放 worker。' }],
+        accept: '开 100 条只发半截请求的连接，进程内存/线程数不涨，10 秒内全部被回收。',
+        ext: '定时器一旦有了，限流窗口、连接保活、指标定期上报都能复用这一套。'
+      },
+      {
+        id: 'E02', est: '1d', opt: true, title: '最大连接数 + 503 背压',
+        goal: '过载时有明确行为（拒绝），而不是无限排队把延迟拖到几秒。',
+        steps: [{ d: '线程池队列设上界，或连接数设上界；超限直接返回 <code>503</code> + <code>Retry-After</code>，并计数。' }],
+        accept: '<code>wrk -c2048</code> 下出现 503 而不是超时雪崩；P99 有上界。',
+        ext: '「有界队列 + 拒绝策略」是服务端最常被问的设计题，做完能讲 5 分钟。'
+      },
+      {
+        id: 'E03', est: '1~2d', opt: true, title: 'SO_REUSEPORT 多进程 / 多 Reactor',
+        goal: '讲清「单线程事件循环怎么吃到多核」。',
+        steps: [{ d: '起 N 个进程各自 <code>listen</code>（<code>SO_REUSEPORT</code>），或改成 main-sub Reactor；注意 fork 后线程池的处理。' }],
+        accept: '多进程下吞吐随核数上升，且各进程负载大致均衡（看 <code>top</code> 的 %CPU 分布）。',
+        ext: '这是「单线程 epoll 天花板」的标准解法，和第 4 周的模型对比表正好互补。'
+      },
+      {
+        id: 'E04', est: '1d', opt: true, title: '挑一个做成「第二个模块」',
+        goal: '证明这套结构真的能插拔。四选一：<code>/metrics</code> JSON、文件上传（multipart）、简单 JSON API、gzip 压缩。',
+        steps: [{ d: '按文末「加一个新模块的固定三步」实现，全程不改主循环；做完在 README 目录结构里体现出来。' }],
+        accept: '新模块只新增文件 + 注册一行；<code>git show --stat</code> 能看到 <code>main.cpp</code> 的改动小于 5 行。',
+        ext: '这个任务本身就是对「扩展预留」是否成立的验收 —— 如果它逼你改主循环，说明 T10b 的接口没抽干净。'
+      }
+    ]
+  }
+];
+
+/* ============ 渲染 ============ */
+const KEY = 'http_epoll_plan_30d_v1';
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+const weeksEl = document.getElementById('weeks');
+const navEl = document.getElementById('nav');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+PLAN.forEach((w, wi) => {
+  const anchor = 'w' + (wi + 1);
+  const total = w.tasks.length;
+
+  const chip = document.createElement('a');
+  chip.href = '#' + anchor;
+  chip.textContent = w.week + ' · ' + w.title + '（' + total + '）';
+  navEl.appendChild(chip);
+
+  const sec = document.createElement('section');
+  sec.className = 'week' + (w.bonus ? ' bonus' : '');
+  sec.id = anchor;
+
+  const head = document.createElement('div');
+  head.className = 'whead';
+  head.innerHTML =
+    '<span class="wtag" style="background:' + w.color + '">' + w.week + '</span>' +
+    '<h2>' + w.title + '</h2>' +
+    '<span class="wsub">' + w.sub + '</span>' +
+    '<span class="wprog" data-week="' + wi + '">0 / ' + total + '</span>';
+  sec.appendChild(head);
+
+  w.tasks.forEach(t => {
+    const card = document.createElement('article');
+    card.className = 'task';
+    card.dataset.id = t.id;
+    card.dataset.week = wi;
+
+    let html = '<div class="thead">' +
+      '<input type="checkbox" id="cb_' + t.id + '" data-id="' + t.id + '"' + (state[t.id] ? ' checked' : '') + '>' +
+      '<label class="tid" for="cb_' + t.id + '">' + t.id + '</label>' +
+      '<div class="ttl">' + t.title + '</div>' +
+      '<div class="meta"><span class="est">' + t.est + '</span>' +
+      (t.star ? '<span class="flag star">核心</span>' : '') +
+      (t.opt ? '<span class="flag opt">可选</span>' : '') +
+      '</div></div>';
+
+    html += '<div class="body">';
+    if (t.goal) html += '<p class="goal"><b>做什么：</b>' + t.goal + '</p>';
+    if (t.steps && t.steps.length) {
+      html += '<ol class="steps">';
+      t.steps.forEach(s => {
+        html += '<li>' + (s.d || (s.c ? '执行：' : '')) + (s.c ? '<pre><code>' + esc(s.c) + '</code></pre>' : '') + '</li>';
+      });
+      html += '</ol>';
+    }
+    if (t.accept) html += '<p class="accept"><b>验收：</b>' + t.accept + '</p>';
+    if (t.ext) html += '<p class="ext"><b>扩展预留：</b>' + t.ext + '</p>';
+    html += '</div>';
+
+    card.innerHTML = html;
+    sec.appendChild(card);
+  });
+
+  weeksEl.appendChild(sec);
+});
+
+/* ============ 勾选 / 进度 ============ */
+function refresh() {
+  const boxes = [...document.querySelectorAll('input[type=checkbox][data-id]')];
+  const isBonus = b => !!b.closest('.week.bonus');
+  let dMain = 0, tMain = 0, dBonus = 0, tBonus = 0;
+  boxes.forEach(b => {
+    const on = !!state[b.dataset.id];
+    b.checked = on;
+    b.closest('.task').classList.toggle('done', on);
+    if (isBonus(b)) { tBonus++; if (on) dBonus++; }
+    else { tMain++; if (on) dMain++; }
+  });
+  document.getElementById('pct').textContent = '主线 ' + dMain + '/' + tMain + ' · 加分 ' + dBonus + '/' + tBonus;
+  const total = tMain, done = dMain;
+  document.getElementById('bar').style.width = total ? (done / total * 100) + '%' : '0%';
+
+  document.querySelectorAll('.wprog').forEach(el => {
+    const wi = el.dataset.week;
+    const list = [...document.querySelectorAll('.task[data-week="' + wi + '"]')];
+    const d = list.filter(t => t.classList.contains('done')).length;
+    el.textContent = d + ' / ' + list.length + (d === list.length && list.length ? '  ✓' : '');
+  });
+}
+document.addEventListener('change', e => {
+  const b = e.target;
+  if (!b.matches('input[type=checkbox][data-id]')) return;
+  if (b.checked) state[b.dataset.id] = 1; else delete state[b.dataset.id];
+  save(); refresh();
+});
+document.getElementById('reset').addEventListener('click', () => {
+  if (!confirm('清空所有勾选状态？')) return;
+  state = {}; save(); refresh();
+});
+refresh();
+</script>
+</body>
+</html>

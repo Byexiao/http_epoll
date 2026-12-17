@@ -1,0 +1,20 @@
+# 构建产物
+build/
+build-asan/
+build-tsan/
+bin/
+obj/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+*.o
+*.out
+
+# Visual Studio / 本地环境
+.vs/
+*.vcxproj.user
+.workbuddy/
+
+# 压测临时文件
+pool_big.bin
+*.log
