@@ -9,6 +9,21 @@
 
 ---
 
+## 当前进度（2026-12-21）
+
+| 任务 | 状态 | 证据 |
+|---|---|---|
+| T01 构建 + 单测 | ✅ | `ctest` → `PASS=8 FAIL=0`；`httpd` / `httpd_p1` / `tp_test` 三个产物 |
+| T01b 目录分层 | ✅ | `src/{core,net,http}` + `www/`；Ubuntu 上 `ctest` 全绿，集成测试 10/10 |
+| T02 大文件对照 | ✅ | README「重负载对照」：1.89x + 带宽上限的量化解释 |
+| T03 优雅退出 | ✅ | 集成测试 E1 PASS（SIGINT 后 1 s 内退出、端口释放） |
+| T04 git + GitHub | ✅ | https://github.com/Byexiao/http_epoll （25 文件，无构建产物） |
+| T05 GitHub Actions CI | ✅ | run #1 绿勾；README 徽章 `ci - passing` |
+
+> W1 已收口。VM 侧已改用 `git clone` 拉取（`sync_to_ubuntu.ps1` 保留为离线兜底）。
+
+---
+
 ## 0. 总览
 
 | 编号   | 任务                                      | 周次 | 预估   | 验收（一句话）                                   |
