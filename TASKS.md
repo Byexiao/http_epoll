@@ -20,7 +20,7 @@
 | T04 git + GitHub | ✅ | https://github.com/Byexiao/http_epoll （25 文件，无构建产物） |
 | T05 GitHub Actions CI | ✅ | run #1 绿勾；README 徽章 `ci - passing` |
 
-> W1 已收口。VM 侧已改用 `git clone` 拉取（`sync_to_ubuntu.ps1` 保留为离线兜底）。
+> W1 已收口。VM 侧**待切换**为 `git clone` 工作流（需 VM 开机后执行一次；当前仍用 `sync_to_ubuntu.ps1` 同步，该脚本保留为离线兜底）。
 
 ---
 
