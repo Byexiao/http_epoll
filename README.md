@@ -1,5 +1,7 @@
 # Http_epoll
 
+![ci](https://github.com/Byexiao/http_epoll/actions/workflows/ci.yml/badge.svg)
+
 一个零第三方依赖的高并发静态文件 HTTP 服务器：**单线程 epoll 事件循环 + 固定大小线程池**，C++14 / Linux，约 500 行核心代码。
 
 写它的目的不是"再造一个 Nginx"，而是把 Linux 网络编程里最容易含糊过去的几件事——**epoll 的事件语义、fd 的生命周期归属、并发下的 use-after-close**——用可测量、可复现的方式搞清楚。

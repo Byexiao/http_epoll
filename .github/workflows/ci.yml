@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 环境信息
+        run: |
+          uname -a
+          g++ --version | head -1
+          cmake --version | head -1
+
+      - name: 脚本语法检查（防 CRLF / 语法错）
+        run: |
+          for f in tests/*.sh; do bash -n "$f"; done
+          if grep -rlI $'\r' tests/; then
+            echo "::error::tests/ 下存在 CRLF 行尾，请转成 LF"
+            exit 1
+          fi
+
+      - name: 配置
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: 编译
+        run: cmake --build build -j4
+
+      - name: 单元测试
+        run: ctest --test-dir build -V
+
+      - name: 冒烟测试（起服务 → curl 200 → 优雅退出）
+        run: |
+          set +e
+          ./build/httpd &
+          SRV=$!
+          code=000
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ || true)
+            [ "$code" = "200" ] && break
+            sleep 0.2
+          done
+          echo "status=$code"
+          kill -INT $SRV
+          wait $SRV
+          [ "$code" = "200" ]
+
+      - name: 端到端集成测试
+        run: bash tests/integration_test.sh
