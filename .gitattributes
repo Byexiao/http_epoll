@@ -13,3 +13,9 @@
 *.bin binary
 *.tgz binary
 *.out binary
+
+# GitHub language stats: keep test scripts and single-file docs out of the
+# breakdown, so the repo's primary language shows as C++ instead of Shell.
+tests/*.sh  linguist-detectable=false
+docs/*.html linguist-detectable=false
+www/*.html  linguist-detectable=false

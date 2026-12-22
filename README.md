@@ -161,11 +161,23 @@ T9 [INFO] threads=0 时任务永不执行 —— 已知缺陷，复现而非掩�
 │   ├── pool_http_test.sh        # 并发度验证（占满法）
 │   ├── wrk_pool_test.sh         # 阶梯扫描 + A/B 对照
 │   └── integration_test.sh      # 端到端正确性
-├── docs/                 # 计划表单与执行文档
-├── CMakeLists.txt        # httpd / httpd_p1 / tp_test（源文件列表在这里）
-├── TASKS.md              # 30 天任务清单（文字版）
-└── sync_to_ubuntu.ps1    # 整目录同步到 Ubuntu 虚拟机
+├── docs/
+│   ├── T01-walkthrough.md            # 构建/单测 6 条命令逐条解读
+│   ├── encoding-normalization-report.md  # 编码与行尾规范化记录
+│   └── PLAN_30D.html                 # 可勾选的 30 天计划表
+├── .github/workflows/ci.yml      # CI：语法检查 → 构建 → 单测 → 冒烟 → 集成
+├── .gitattributes                # 行尾规范（*.sh eol=lf）+ GitHub 语言统计过滤
+├── .gitignore                    # 构建产物 / IDE / 压测临时文件
+├── CMakeLists.txt                # httpd / httpd_p1 / tp_test（源文件列表在这里）
+├── LICENSE                       # MIT
+├── TASKS.md                      # 30 天任务清单（文字版）
+├── Http_epoll.slnx / .vcxproj    # VS 2022 Linux 远程工程（IDE 用，不参与验收）
+└── sync_to_ubuntu.ps1            # 整目录镜像同步到 Ubuntu 虚拟机（离线兜底）
 ```
 
 加新模块的约定：新建 `src/<模块>/`，`.h/.cpp` 放一起，往 `CMakeLists.txt` 的 `CORE_SOURCES` 追加一行；
 若该模块被其他文件 `#include`，再把目录加进 `HTTP_INCLUDE_DIRS`（头文件按短名包含，如 `#include "thread_pool.h"`）。
+
+## License
+
+[MIT](LICENSE) © 2026 Byexiao
